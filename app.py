@@ -1,6 +1,6 @@
-﻿"""RxLoop: Streamlit front end on top of RxPlatePipeline.
+﻿"""RxLoop: Botanical clinical & sustainability front end on top of RxPlatePipeline.
 
-Run locally:  streamlit run app.py     (from the project root, next to src/ and data/)
+Run locally:  python -m streamlit run app.py
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import streamlit as st
 
 from src.pipeline import RxPlatePipeline
 
-APP_NAME = "RxLoop"
+APP_NAME = "Rxp"
 ROOT = Path(__file__).resolve().parent
 TIME_RE = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 DEFAULT_REGIMEN = "Ciplox 500 @ 08:00, 20:00\nThyronorm 50mcg @ 07:00"
@@ -21,6 +21,246 @@ DISCLAIMER = (
     "Educational prototype, **not medical advice**. Confirm everything with your doctor or "
     "pharmacist. Demo only: do not enter real patient information."
 )
+
+_CSS = """
+<style>
+:root {
+  --rx-bg: #F9F7F1;
+  --rx-sidebar: #F2EFE4;
+  --rx-card: #FEFEFC;
+  --rx-sage-soft: #EBF2EC;
+  --rx-sage-border: #CFE0D2;
+  --rx-primary: #3A5F49;
+  --rx-primary-hover: #2E4D3B;
+  --rx-fg: #1F2E25;
+  --rx-muted: #617368;
+  --rx-border: #E2DEC9;
+}
+
+.stApp {
+  background-color: var(--rx-bg);
+  color: var(--rx-fg);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.block-container {
+  max-width: 1120px;
+  padding-top: 2rem;
+  padding-bottom: 4.5rem;
+}
+
+section[data-testid="stSidebar"] {
+  background-color: var(--rx-sidebar);
+  border-right: 1px solid var(--rx-border);
+}
+
+.rx-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 1.1rem;
+  color: #263E30;
+  font: 700 21px/1 Georgia, "Times New Roman", serif;
+}
+.rx-wordmark i {
+  font-weight: 400;
+  color: #5C836B;
+}
+.rx-leaf {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px 12px 12px 4px;
+  background: var(--rx-primary);
+  color: #FAF9F5;
+  font: italic 700 17px/1 Georgia, "Times New Roman", serif;
+  box-shadow: 0 3px 10px rgba(58, 95, 73, 0.18);
+}
+
+.rx-caption-upper {
+  color: var(--rx-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.rx-kind-note {
+  margin-top: 1.2rem;
+  padding: 15px 14px;
+  border: 1px solid var(--rx-border);
+  border-radius: 16px;
+  background: #FAF9F4;
+}
+.rx-kind-note p {
+  margin: 0 0 6px;
+  color: #2C4235;
+  font: 14px/1.5 Georgia, "Times New Roman", serif;
+}
+.rx-kind-note span {
+  color: var(--rx-muted);
+  font-size: 11px;
+}
+
+.rx-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--rx-border);
+}
+.rx-hero h1 {
+  margin: 6px 0 6px;
+  color: #233B2D;
+  font: 400 clamp(28px, 3.2vw, 38px)/1.12 Georgia, "Times New Roman", serif;
+  letter-spacing: -0.025em;
+}
+.rx-hero p {
+  margin: 0;
+  max-width: 620px;
+  color: var(--rx-muted);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.rx-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--rx-sage-border);
+  border-radius: 999px;
+  background: var(--rx-sage-soft);
+  color: var(--rx-primary);
+  font-size: 11px;
+  font-weight: 600;
+}
+.rx-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #4C8563;
+}
+
+h2, h3, .stSubheader {
+  color: #263E30 !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-weight: 400 !important;
+  letter-spacing: -0.015em;
+}
+
+.rx-surface-card {
+  padding: 18px 20px;
+  margin: 10px 0 14px;
+  border: 1px solid var(--rx-border);
+  border-radius: 18px;
+  background: var(--rx-card);
+  box-shadow: 0 7px 24px rgba(65, 72, 58, 0.04);
+}
+.rx-soft-card {
+  padding: 16px 18px;
+  margin: 10px 0 14px;
+  border: 1px solid var(--rx-sage-border);
+  border-radius: 18px;
+  background: var(--rx-sage-soft);
+}
+
+.stTabs [data-baseweb="tab-list"] {
+  gap: 6px;
+  padding: 5px;
+  border: 1px solid var(--rx-border);
+  border-radius: 14px;
+  background: var(--rx-card);
+  width: fit-content;
+  flex-wrap: wrap;
+}
+.stTabs [data-baseweb="tab"] {
+  border-radius: 10px;
+  padding: 8px 16px;
+  color: var(--rx-muted);
+  font-size: 13px;
+  font-weight: 600;
+  border: none !important;
+  background: transparent;
+}
+.stTabs [aria-selected="true"] {
+  background: var(--rx-primary) !important;
+  color: #FAF9F5 !important;
+  box-shadow: 0 3px 8px rgba(58, 95, 73, 0.16);
+}
+.stTabs [data-baseweb="tab-highlight"],
+.stTabs [data-baseweb="tab-border"] {
+  display: none !important;
+}
+
+.stButton > button[kind="primary"] {
+  background-color: var(--rx-primary);
+  color: #FAF9F5;
+  border: none;
+  border-radius: 11px;
+  padding: 0.5rem 1.25rem;
+  font-weight: 600;
+  box-shadow: 0 3px 10px rgba(58, 95, 73, 0.15);
+}
+.stButton > button[kind="primary"]:hover {
+  background-color: var(--rx-primary-hover);
+  color: #FFFFFF;
+}
+
+.stTextArea textarea,
+.stTextInput input,
+.stSelectbox div[data-baseweb="select"] > div,
+.stTimeInput input {
+  background-color: var(--rx-card) !important;
+  border: 1px solid var(--rx-border) !important;
+  border-radius: 12px !important;
+  color: var(--rx-fg) !important;
+}
+
+div[data-testid="stAlert"] {
+  border-radius: 14px;
+}
+
+div[data-testid="stMetric"] {
+  padding: 16px 20px;
+  border: 1px solid var(--rx-sage-border);
+  border-radius: 18px;
+  background: var(--rx-sage-soft);
+}
+div[data-testid="stMetricValue"] {
+  color: #263E30;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+div[data-testid="stDataFrame"] {
+  border: 1px solid var(--rx-border);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--rx-card);
+}
+
+@media (max-width: 780px) {
+  .block-container {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-top: 1.25rem;
+  }
+  .stTabs [data-baseweb="tab-list"] {
+    width: 100%;
+  }
+  .stTabs [data-baseweb="tab"] {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+</style>
+"""
 
 
 # --------------------------------------------------------------------------- parsing
@@ -64,23 +304,30 @@ def parse_items(text: str) -> tuple[list[tuple[str, float]], list[str]]:
 
 
 # --------------------------------------------------------------------------- data
-@st.cache_resource(show_spinner="Loading data...")
+@st.cache_resource(show_spinner="Loading clinical & environmental data...")
 def get_pipeline() -> RxPlatePipeline:
     return RxPlatePipeline(ROOT)
 
 
 @st.cache_data
+def foods_table() -> pd.DataFrame:
+    return pd.read_csv(ROOT / "data" / "foods.csv")
+
+
+@st.cache_data
 def food_names() -> list[str]:
-    return pd.read_csv(ROOT / "data" / "foods.csv")["food_name"].tolist()
+    return foods_table()["food_name"].tolist()
 
 
 @st.cache_data
 def emission_names() -> list[str]:
     return pd.read_csv(ROOT / "data_clean" / "emission_factors.csv")["food_entity"].tolist()
 
+
 @st.cache_data
-def packaging_guide() -> pd.DataFrame:
-    return pd.read_csv(ROOT / "data" / "packaging_guide.csv")
+def packaging_guide() -> pd.DataFrame | None:
+    path = ROOT / "data" / "packaging_guide.csv"
+    return pd.read_csv(path) if path.exists() else None
 
 
 def infer_pack_type(label: str) -> str:
@@ -90,6 +337,7 @@ def infer_pack_type(label: str) -> str:
     if any(w in low for w in ("drop", "drops", "vial", "ampoule", "injection")):
         return "Glass Bottle / Dropper (Syrups / Oral Drops)"
     return "Blister Strip (Tablets / Capsules)"
+
 
 def confirm_ambiguous(pipe: RxPlatePipeline, meds: list[dict], box) -> list[dict]:
     """Ask the user to pick the exact product whenever a typed name could be several products."""
@@ -112,8 +360,31 @@ def confirm_ambiguous(pipe: RxPlatePipeline, meds: list[dict], box) -> list[dict
     return out
 
 
+def safe_lower_co2e_swaps(pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str, exclude_food: str) -> list[dict]:
+    """Find up to 3 foods that are SAFE at eat_time and estimate their per-serving CO2e."""
+    df = foods_table()
+    swaps = []
+    for _, row in df.iterrows():
+        fname = str(row["food_name"])
+        if fname.lower() == exclude_food.lower():
+            continue
+        verdict = pipe.can_i_eat(meds, fname, eat_time, slot)
+        if verdict.get("verdict") == "SAFE":
+            grams = float(row["serving_grams"]) if pd.notna(row.get("serving_grams")) else 150.0
+            co2 = None
+            try:
+                em = pipe.emissions.evaluate([(fname, grams)])
+                co2 = em.get("total_kg_co2e")
+            except Exception:
+                co2 = None
+            swaps.append({"food": fname, "grams": int(grams), "co2e": co2})
+    swaps.sort(key=lambda x: (x["co2e"] is None, x["co2e"] if x["co2e"] is not None else 999.0))
+    return swaps[:3]
+
+
 # --------------------------------------------------------------------------- rendering
 def show_review(review: dict) -> None:
+    st.markdown('<div class="rx-caption-upper">Recognised Regimen</div>', unsafe_allow_html=True)
     rows = []
     for m in review["medications"]:
         rows.append({
@@ -165,10 +436,11 @@ def show_review(review: dict) -> None:
         st.info("No food-timing rules on file for: " + ", ".join(review["uncovered_components"])
                 + ". Ask your pharmacist.")
 
-st.subheader("Packaging decomposition, safe disposal & circular startups")
+    guide_raw = packaging_guide()
     recognized = [m for m in review["medications"] if m["status"] == "matched"]
-    if recognized:
-        guide_df = packaging_guide().set_index("pack_type")
+    if guide_raw is not None and recognized:
+        st.subheader("Packaging decomposition, safe disposal & circular startups")
+        guide_df = guide_raw.set_index("pack_type")
         pack_rows = []
         matched_types = []
         for m in recognized:
@@ -183,7 +455,6 @@ st.subheader("Packaging decomposition, safe disposal & circular startups")
                 "Safe Reuse / Disposal": info["reuse_and_disposal"],
             })
         st.dataframe(pd.DataFrame(pack_rows), hide_index=True, width="stretch")
-
         with st.expander("Decomposition impact & Indian circular-packaging startups"):
             for ptype in dict.fromkeys(matched_types):
                 info = guide_df.loc[ptype]
@@ -193,13 +464,15 @@ st.subheader("Packaging decomposition, safe disposal & circular startups")
                     f"- **Indian startups & recyclers:** {info['indian_startups_and_recyclers']} "
                     f"([reference]({info['reference_url']}))"
                 )
-            unused = guide_df.loc["Unused / Expired Medicines (All Formats)"]
-            st.markdown(
-                f"**Leftover / Expired Doses:** {unused['reuse_and_disposal']} "
-                f"([CPCB guidelines]({unused['reference_url']}))"
-            )
-            
-def show_verdict(res: dict) -> None:
+            if "Unused / Expired Medicines (All Formats)" in guide_df.index:
+                unused = guide_df.loc["Unused / Expired Medicines (All Formats)"]
+                st.markdown(
+                    f"**Leftover / Expired Doses:** {unused['reuse_and_disposal']} "
+                    f"([CPCB guidelines]({unused['reference_url']}))"
+                )
+
+
+def show_verdict(res: dict, pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str) -> None:
     v = res["verdict"]
     if v == "SAFE":
         st.success(f"✅ **SAFE**: {res['food']} at {res['eat_time']} does not clash with your dose times.")
@@ -213,6 +486,14 @@ def show_verdict(res: dict) -> None:
                         f"([source]({c['source_url']}), status `{c['rule_status']}`)")
         if any(not c["rule_status"].startswith("verified") for c in res["conflicts"]):
             st.caption("⚠ At least one rule used here is still awaiting source verification.")
+
+        swaps = safe_lower_co2e_swaps(pipe, meds, eat_time, slot, res["food"])
+        if swaps:
+            lines = []
+            for s in swaps:
+                co2_txt = f" (~{s['co2e']:.3f} kg CO₂e / {s['grams']}g)" if s["co2e"] is not None else ""
+                lines.append(f"**{s['food']}**{co2_txt}")
+            st.info("🌱 **Safe & lower-footprint swaps right now:** " + " · ".join(lines))
     elif v == "NEEDS_DOSE_TIMES":
         st.warning("Add dose times for: " + ", ".join(res["drugs"]) + ". Without them I can't say what is safe.")
     elif v == "UNKNOWN_FOOD":
@@ -248,9 +529,22 @@ def show_emissions(res: dict) -> None:
 
 
 # --------------------------------------------------------------------------- page
-st.set_page_config(page_title=APP_NAME, page_icon="💊", layout="wide")
-st.title(f"💊 {APP_NAME}")
-st.caption("Check your medicines, plan safe meal times around them, and see the carbon cost of what you eat.")
+st.set_page_config(page_title=APP_NAME, page_icon="🌿", layout="wide")
+st.markdown(LOVABLE_CSS, unsafe_allow_html=True)
+
+st.markdown(
+    """
+    <div class="rx-hero">
+      <div>
+        <div class="rx-caption-upper">Medication Timing &amp; Planetary Health</div>
+        <h1>RxLoop</h1>
+        <p>Check your medicines, plan safe meal times around doses, and understand the carbon and packaging footprint of your daily routine.</p>
+      </div>
+      <div class="rx-pill"><span class="rx-pill-dot"></span>Clinical &amp; Climate Decision Support</div>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 st.warning(DISCLAIMER)
 
 try:
@@ -260,16 +554,31 @@ except FileNotFoundError as e:
     st.stop()
 
 with st.sidebar:
-    st.header("Your medicines")
+    st.markdown(
+        '<div class="rx-wordmark"><span class="rx-leaf">Rx</span><span>Rx<i>Loop</i></span></div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown('<div class="rx-caption-upper">Your Medicines</div>', unsafe_allow_html=True)
     regimen_text = st.text_area(
         "One per line:  name @ dose times (24-hour)",
-        value=DEFAULT_REGIMEN, height=140, key="regimen_text",
+        value=DEFAULT_REGIMEN,
+        height=140,
+        key="regimen_text",
         help="Brand or generic, for example: Ciplox 500 @ 08:00, 20:00",
     )
     meds, regimen_errors = parse_regimen(regimen_text)
     for err in regimen_errors:
         st.error(err)
     meds = confirm_ambiguous(pipe, meds, st)
+    st.markdown(
+        """
+        <div class="rx-kind-note">
+          <p>“Small spacing between a tablet and tea or milk protects how well your body absorbs your dose.”</p>
+          <span>Use 24-hour HH:MM times (e.g., 08:00, 20:00)</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 tab1, tab2, tab3 = st.tabs(["1. Medicine check", "2. Can I eat this now?", "3. Meal carbon footprint"])
 
@@ -280,6 +589,17 @@ with tab1:
         st.info("Enter at least one medicine in the sidebar.")
 
 with tab2:
+    st.markdown(
+        """
+        <div class="rx-soft-card">
+          <div class="rx-caption-upper">Real-Time Food &amp; Supplement Timing</div>
+          <p style="margin:4px 0 0;color:#2C4235;font-size:13px;">
+            Check whether a food, beverage, or supplement clashes with your active dose windows—and find safe lower-CO₂e swaps when it does.
+          </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     c1, c2, c3 = st.columns(3)
     food = c1.selectbox("Food or supplement", food_names(), key="food")
     slot = c2.radio("Eaten as", ["meal", "snack"], horizontal=True, key="slot",
@@ -289,10 +609,21 @@ with tab2:
         if not meds:
             st.info("Enter your medicines and dose times in the sidebar first.")
         else:
-            show_verdict(pipe.can_i_eat(meds, food, eat_time.strftime("%H:%M"), slot))
+            t_str = eat_time.strftime("%H:%M")
+            show_verdict(pipe.can_i_eat(meds, food, t_str, slot), pipe, meds, t_str, slot)
 
 with tab3:
-    st.write("Enter foods and weights, one per line: `food, grams`.")
+    st.markdown(
+        """
+        <div class="rx-surface-card">
+          <div class="rx-caption-upper">Dietary Emissions Estimator</div>
+          <p style="margin:4px 0 0;color:#2C4235;font-size:13px;">
+            Enter foods and weights, one per line as <code>food, grams</code>, to estimate meal-level kg CO₂e.
+          </p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     meal_text = st.text_area("Meal", value=DEFAULT_MEAL, height=130, key="meal_text")
     with st.expander("Foods I have emission factors for"):
         st.write(", ".join(sorted(emission_names())))
@@ -314,4 +645,3 @@ with st.expander("About, data and limits"):
         "- Emission factors: Our World in Data / Poore & Nemecek (2018).\n"
         "- Built with AI assistance. See the README for licences and credits."
     )
-
