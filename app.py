@@ -330,12 +330,12 @@ def packaging_guide() -> pd.DataFrame | None:
     return pd.read_csv(path) if path.exists() else None
 
 
-def infer_pack_type(label: str) -> str:
-    low = label.lower()
-    if any(w in low for w in ("syrup", "suspension", "solution", "liquid", "tonic", "antacid")):
-        return "HDPE / PET Plastic Bottle (Suspensions / Supplements)"
+def infer_pack_type(pack_label: str, fallback_name: str = "") -> str:
+    low = f"{pack_label} {fallback_name}".lower()
     if any(w in low for w in ("drop", "drops", "vial", "ampoule", "injection")):
         return "Glass Bottle / Dropper (Syrups / Oral Drops)"
+    if any(w in low for w in ("bottle", "syrup", "suspension", "solution", "liquid", "tonic", "ml")):
+        return "HDPE / PET Plastic Bottle (Suspensions / Supplements)"
     return "Blister Strip (Tablets / Capsules)"
 
 
@@ -383,7 +383,7 @@ def safe_lower_co2e_swaps(pipe: RxPlatePipeline, meds: list[dict], eat_time: str
 
 
 # --------------------------------------------------------------------------- rendering
-def show_review(review: dict) -> None:
+def show_review(review: dict, pipe: RxPlatePipeline | None = None) -> None:
     st.markdown('<div class="rx-caption-upper">Recognised Regimen</div>', unsafe_allow_html=True)
     rows = []
     for m in review["medications"]:
@@ -439,36 +439,43 @@ def show_review(review: dict) -> None:
     guide_raw = packaging_guide()
     recognized = [m for m in review["medications"] if m["status"] == "matched"]
     if guide_raw is not None and recognized:
-        st.subheader("Packaging decomposition, safe disposal & circular startups")
+        st.subheader("Packaging decomposition, safe disposal & circular programmes")
         guide_df = guide_raw.set_index("pack_type")
         pack_rows = []
         matched_types = []
         for m in recognized:
             label = m.get("brand") or m["query"]
-            ptype = infer_pack_type(label)
+            pack_size = m.get("pack_size_label") or ""
+            if not pack_size and pipe is not None:
+                resolved = pipe.resolver.resolve(label)
+                pack_size = resolved.get("pack_size_label") or ""
+            ptype = infer_pack_type(pack_size, label)
             matched_types.append(ptype)
             info = guide_df.loc[ptype]
             pack_rows.append({
                 "Medicine": label,
-                "Likely Pack": ptype,
+                "Pack Size": pack_size or "-",
+                "Pack Category": ptype,
                 "Material": info["material"],
                 "Safe Reuse / Disposal": info["reuse_and_disposal"],
             })
         st.dataframe(pd.DataFrame(pack_rows), hide_index=True, width="stretch")
-        with st.expander("Decomposition impact & Indian circular-packaging startups"):
+        with st.expander("Decomposition impact, disposal rules & verification notes"):
             for ptype in dict.fromkeys(matched_types):
                 info = guide_df.loc[ptype]
+                ver = info.get("verification", "")
+                ver_txt = f"\n- **Verification note:** {ver}" if pd.notna(ver) and str(ver).strip() else ""
                 st.markdown(
                     f"**{ptype}** (`{info['material']}`)\n"
                     f"- **Decomposition risk:** {info['decomposition_risk']}\n"
-                    f"- **Indian startups & recyclers:** {info['indian_startups_and_recyclers']} "
-                    f"([reference]({info['reference_url']}))"
+                    f"- **Circular programmes:** {info['indian_startups_and_recyclers']} "
+                    f"([source]({info['reference_url']})){ver_txt}"
                 )
             if "Unused / Expired Medicines (All Formats)" in guide_df.index:
                 unused = guide_df.loc["Unused / Expired Medicines (All Formats)"]
                 st.markdown(
-                    f"**Leftover / Expired Doses:** {unused['reuse_and_disposal']} "
-                    f"([CPCB guidelines]({unused['reference_url']}))"
+                    f"**Unused / Expired Doses:** {unused['reuse_and_disposal']} "
+                    f"([CDSCO guidance]({unused['reference_url']}))"
                 )
 
 
@@ -584,7 +591,7 @@ tab1, tab2, tab3 = st.tabs(["1. Medicine check", "2. Can I eat this now?", "3. M
 
 with tab1:
     if meds:
-        show_review(pipe.review_regimen(meds))
+        show_review(pipe.review_regimen(meds), pipe)
     else:
         st.info("Enter at least one medicine in the sidebar.")
 
@@ -639,9 +646,9 @@ with tab3:
 with st.expander("About, data and limits"):
     st.markdown(
         "- Interactions come from a **subset** of DDInter 2.0 (ATC classes A, B, H): "
-        "*no result does not mean safe*. Consult doctor\n"
+        "*no result does not mean safe*.\n"
         "- Brand names come from an open Indian medicine dataset; timing rules are hand-curated from "
         "drug labels, each with a source link and a verification status.\n"
         "- Emission factors: Our World in Data / Poore & Nemecek (2018).\n"
-        "- Built with AI assistance. See the README for licences and credits."
+        "- Built with AI assistance . See the README for licences and credits."
     )

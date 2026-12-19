@@ -188,7 +188,7 @@ class RuleEngine:
         conflicts = []
         windows: list[tuple[int, float, float]] = []
         # Label: dairy is only a problem ON ITS OWN. As part of a meal it is allowed.
-        eff_tags = food["tags"] - {"dairy_alone"} if slot_type == "meal" else food["tags"]
+        eff_tags = food["tags"] - {"dairy_alone", "fortified_juice"} if slot_type == "meal" else food["tags"]
 
         for drug, dose_times in sorted(regimen.items()):
             drug_rules = [

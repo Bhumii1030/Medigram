@@ -1,18 +1,41 @@
-﻿food_id,food_name,aliases,tags,serving_grams,co2e_per_serving
-F001,Calcium Tablet,calcium|calcium supplement|shelcal|calcimax,calcium,2,0.01
-F002,Iron Supplement,iron tablet|ferrous sulfate|ferrous ascorbate,iron,1,0.01
-F003,Antacid Suspension,antacid|gelusil|digene,antacid|magnesium|aluminum,15,0.02
-F004,Cow Milk (1 glass),milk|doodh,dairy|dairy_alone|calcium_rich,200,0.63
-F005,Curd / Dahi,curd|dahi|yogurt,dairy|dairy_alone|calcium_rich,150,0.47
-F006,Paneer Bhurji,paneer,dairy|calcium_rich|meal,150,1.45
-F007,Masala Chai,chai|tea|milk tea,tea|tannins|dairy,150,0.28
-F008,Filter Coffee,coffee|black coffee,coffee|tannins,150,0.35
-F009,Dal Tadka,dal|toor dal|arhar dal,meal|high_fiber,200,0.38
-F010,Whole Wheat Roti,roti|chapati|phulka,meal|high_fiber,80,0.14
-F011,Idli with Sambar,idli|sambar,meal,220,0.41
-F012,Plain Dosa,dosa,meal,150,0.32
-F013,Vegetable Poha,poha,meal,180,0.29
-F014,Rajma Chawal,rajma|kidney beans,meal|high_fiber,300,0.64
-F015,Palak Paneer,spinach paneer,dairy|calcium_rich|meal,220,1.35
-F016,Soybean Curry,soya|soy chunks|tofu,soy|meal,200,0.52
-F017,Calcium-Fortified Orange Juice,fortified orange juice|fortified juice,fortified_juice|calcium,200,0.36
+food_id,food_name,aliases,tags,serving_grams,co2e_per_serving
+F001,Calcium Tablet,calcium|calcium supplement|shelcal|calcimax,calcium,2,
+F002,Iron Supplement,iron tablet|ferrous sulfate|ferrous ascorbate,iron,1,
+F003,Antacid Suspension,antacid|gelusil|digene,antacid|magnesium|aluminum,15,
+F004,Cow Milk (1 glass),milk|doodh,dairy|dairy_alone|calcium_rich,200,
+F005,Curd / Dahi,curd|dahi|yogurt,dairy|dairy_alone|calcium_rich,150,
+F006,Paneer Bhurji,paneer,dairy|calcium_rich|meal,150,
+F007,Masala Chai,chai|milk tea|masala chai,tea|tannins|dairy,150,
+F008,Filter Coffee,coffee|black coffee,coffee|tannins,150,
+F009,Dal Tadka,dal|toor dal|arhar dal,meal|high_fiber,200,
+F010,Whole Wheat Roti,roti|chapati|phulka,meal|high_fiber,80,
+F011,Idli with Sambar,idli|sambar,meal,220,
+F012,Plain Dosa,dosa,meal,150,
+F013,Vegetable Poha,poha,meal,180,
+F014,Rajma Chawal,rajma|kidney beans,meal|high_fiber,300,
+F015,Palak Paneer,spinach paneer,dairy|calcium_rich|meal,220,
+F016,Soybean Curry,soya|soy chunks|tofu,soy|meal,200,
+F017,Calcium-Fortified Orange Juice,fortified orange juice|fortified juice,fortified_juice,200,
+F018,Plain Tea,tea|black tea|green tea|tea without milk,tea|tannins,150,
+F019,Zinc Supplement,zinc|zinc supplement|zinc tablet,zinc,1,
+F020,Magnesium Supplement,magnesium|magnesium supplement|magnesium tablet,magnesium,1,
+F021,Multivitamin / Mineral Tablet,multivitamin|multivitamins|multivitamin tablet,calcium|iron|zinc|magnesium,1,
+F022,Ragi Malt / Nachni Porridge,ragi|nachni|finger millet,calcium_rich|high_fiber|meal,200,
+F023,Sesame Ladoo (Til Ladoo),til ladoo|sesame sweet|til,calcium_rich,40,
+F024,Almonds (10 soaked),badam|almonds,calcium_rich|high_fiber,15,
+F025,Spinach Dal (Dal Palak),dal palak|palak dal,iron|high_fiber|meal,200,
+F026,Chole / Chickpea Curry,chole|chana masala|chickpeas,high_fiber|meal,200,
+F027,Moong Dal Khichdi,khichdi|moong khichdi,meal,250,
+F028,Steamed Basmati Rice,rice|chawal|white rice,meal,150,
+F029,Vegetable Upma,upma|rava upma|suji upma,meal,180,
+F030,Besan Chilla,besan chilla|gram flour pancake,meal|high_fiber,120,
+F031,Moong Sprouts Chaat,sprouts|moong sprouts,high_fiber|iron,120,
+F032,Egg Bhurji (2 eggs),egg bhurji|scrambled eggs|anda,meal,120,
+F033,Grilled Chicken Breast,chicken|grilled chicken,meal,150,
+F034,Fish Curry,fish|rohu|pomfret,meal,180,
+F035,Buttermilk / Chaas,chaas|buttermilk|mattha,dairy|dairy_alone|calcium_rich,200,
+F036,Sweet Lassi,lassi|mango lassi,dairy|dairy_alone|calcium_rich,200,
+F037,Banana (1 medium),banana|kela,potassium_rich,110,
+F038,Orange / Mosambi,orange|mosambi|citrus,vitamin_c,130,
+F039,Guava (1 medium),guava|amrood,high_fiber|vitamin_c,120,
+F040,Tofu Bhurji,tofu|soya paneer,soy|calcium_rich|meal,150,
