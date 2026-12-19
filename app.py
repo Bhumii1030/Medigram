@@ -78,6 +78,18 @@ def food_names() -> list[str]:
 def emission_names() -> list[str]:
     return pd.read_csv(ROOT / "data_clean" / "emission_factors.csv")["food_entity"].tolist()
 
+@st.cache_data
+def packaging_guide() -> pd.DataFrame:
+    return pd.read_csv(ROOT / "data" / "packaging_guide.csv")
+
+
+def infer_pack_type(label: str) -> str:
+    low = label.lower()
+    if any(w in low for w in ("syrup", "suspension", "solution", "liquid", "tonic", "antacid")):
+        return "HDPE / PET Plastic Bottle (Suspensions / Supplements)"
+    if any(w in low for w in ("drop", "drops", "vial", "ampoule", "injection")):
+        return "Glass Bottle / Dropper (Syrups / Oral Drops)"
+    return "Blister Strip (Tablets / Capsules)"
 
 def confirm_ambiguous(pipe: RxPlatePipeline, meds: list[dict], box) -> list[dict]:
     """Ask the user to pick the exact product whenever a typed name could be several products."""
@@ -153,7 +165,40 @@ def show_review(review: dict) -> None:
         st.info("No food-timing rules on file for: " + ", ".join(review["uncovered_components"])
                 + ". Ask your pharmacist.")
 
+st.subheader("Packaging decomposition, safe disposal & circular startups")
+    recognized = [m for m in review["medications"] if m["status"] == "matched"]
+    if recognized:
+        guide_df = packaging_guide().set_index("pack_type")
+        pack_rows = []
+        matched_types = []
+        for m in recognized:
+            label = m.get("brand") or m["query"]
+            ptype = infer_pack_type(label)
+            matched_types.append(ptype)
+            info = guide_df.loc[ptype]
+            pack_rows.append({
+                "Medicine": label,
+                "Likely Pack": ptype,
+                "Material": info["material"],
+                "Safe Reuse / Disposal": info["reuse_and_disposal"],
+            })
+        st.dataframe(pd.DataFrame(pack_rows), hide_index=True, width="stretch")
 
+        with st.expander("Decomposition impact & Indian circular-packaging startups"):
+            for ptype in dict.fromkeys(matched_types):
+                info = guide_df.loc[ptype]
+                st.markdown(
+                    f"**{ptype}** (`{info['material']}`)\n"
+                    f"- **Decomposition risk:** {info['decomposition_risk']}\n"
+                    f"- **Indian startups & recyclers:** {info['indian_startups_and_recyclers']} "
+                    f"([reference]({info['reference_url']}))"
+                )
+            unused = guide_df.loc["Unused / Expired Medicines (All Formats)"]
+            st.markdown(
+                f"**Leftover / Expired Doses:** {unused['reuse_and_disposal']} "
+                f"([CPCB guidelines]({unused['reference_url']}))"
+            )
+            
 def show_verdict(res: dict) -> None:
     v = res["verdict"]
     if v == "SAFE":
@@ -267,5 +312,6 @@ with st.expander("About, data and limits"):
         "- Brand names come from an open Indian medicine dataset; timing rules are hand-curated from "
         "drug labels, each with a source link and a verification status.\n"
         "- Emission factors: Our World in Data / Poore & Nemecek (2018).\n"
-        "- Built with AI assistance (Claude). See the README for licences and credits."
+        "- Built with AI assistance. See the README for licences and credits."
     )
+
