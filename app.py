@@ -639,7 +639,7 @@ with tab3:
 with st.expander("About, data and limits"):
     st.markdown(
         "- Interactions come from a **subset** of DDInter 2.0 (ATC classes A, B, H): "
-        "*no result does not mean safe*.\n"
+        "*no result does not mean safe*. Consult doctor\n"
         "- Brand names come from an open Indian medicine dataset; timing rules are hand-curated from "
         "drug labels, each with a source link and a verification status.\n"
         "- Emission factors: Our World in Data / Poore & Nemecek (2018).\n"
