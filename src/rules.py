@@ -32,6 +32,18 @@ def _forward_hours(from_min: int, to_min: int) -> float:
     return diff / 60.0
 
 
+def _window_ends(t: int, windows: list[tuple[int, float, float]]) -> list[int]:
+    """windows: (dose_minute, hours_before, hours_after). Returns the minute each violated window ends.
+    Forbidden zone is [dose - before, dose + after): exactly on the boundary is allowed."""
+    ends = []
+    for dose_min, before_h, after_h in windows:
+        for shift in (-1440, 0, 1440):               # yesterday / today / tomorrow's dose
+            d = dose_min + shift
+            if (d - before_h * 60 < t < d + after_h * 60) or t == d:
+                ends.append(d + max(int(round(after_h * 60)), 1))
+    return ends
+
+
 def _split_pipes(val: object) -> list[str]:
     if pd.isna(val):
         return []
@@ -82,7 +94,7 @@ class RuleEngine:
                     "food_name": name,
                     "names": names,
                     "token_sets": [_tokens(n) for n in names],
-                    "tags": set(_split_pipes(row.tags)),
+                    "tags": set(_split_pipes(row.tags)) | {"any_food"},   # every item counts as food for empty-stomach rules
                     "serving_grams": float(row.serving_grams)
                     if pd.notna(getattr(row, "serving_grams", None))
                     else None,
@@ -133,7 +145,7 @@ class RuleEngine:
         notes = []
         for drug in sorted(regimen.keys()):
             for rule in self._rules:
-                if rule["drug"] == drug and rule["rule_type"] == "meal_timing":
+                if rule["drug"] == drug and rule["rule_type"] in ("meal_timing", "advisory"):
                     notes.append(
                         {
                             "rule_id": rule["rule_id"],
@@ -174,6 +186,9 @@ class RuleEngine:
         food = food_res["food"]
         eat_min = _parse_hhmm(eat_time)
         conflicts = []
+        windows: list[tuple[int, float, float]] = []
+        # Label: dairy is only a problem ON ITS OWN. As part of a meal it is allowed.
+        eff_tags = food["tags"] - {"dairy_alone"} if slot_type == "meal" else food["tags"]
 
         for drug, dose_times in sorted(regimen.items()):
             drug_rules = [
@@ -181,7 +196,7 @@ class RuleEngine:
                 for r in self._rules
                 if r["drug"] == drug
                 and r["rule_type"] == "separation"
-                and (r["trigger_tags"] & food["tags"])
+                and (r["trigger_tags"] & eff_tags)
             ]
             if not drug_rules:
                 continue
@@ -194,6 +209,7 @@ class RuleEngine:
                 for rule in drug_rules:
                     req_before = rule["min_before_dose_hours"]
                     req_after = rule["min_after_dose_hours"]
+                    windows.append((dose_min, req_before, req_after))
 
                     too_close_before = req_before > 0 and 0 <= hours_before_dose < req_before
                     too_close_after = req_after > 0 and 0 <= hours_after_dose < req_after
@@ -205,7 +221,7 @@ class RuleEngine:
                                 "drug": drug,
                                 "dose_time": dose_str,
                                 "eat_time": eat_time,
-                                "matched_tags": sorted(rule["trigger_tags"] & food["tags"]),
+                                "matched_tags": sorted(rule["trigger_tags"] & eff_tags),
                                 "min_before_dose_hours": req_before,
                                 "min_after_dose_hours": req_after,
                                 "safe_before": _format_hhmm(dose_min - int(req_before * 60))
@@ -220,8 +236,22 @@ class RuleEngine:
                             }
                         )
 
+        wait_until = None
+        if conflicts:                      # earliest time that clears every window (None if > 12 h away)
+            t = eat_min
+            for _ in range(10):
+                ends = _window_ends(t, windows)
+                if not ends:
+                    break
+                t = max(ends)
+            else:
+                t = None
+            if t is not None and t - eat_min <= 12 * 60:
+                wait_until = _format_hhmm(t)
+
         return {
             "verdict": "AVOID" if conflicts else "SAFE",
+            "wait_until": wait_until,
             "food": food["food_name"],
             "tags": sorted(food["tags"]),
             "eat_time": eat_time,

@@ -122,7 +122,14 @@ class DDIEngine:
         if counts["reported_ungraded"]:
             summary_parts.append(f"{counts['reported_ungraded']} reported but ungraded")
 
-        summary_text = ", ".join(summary_parts) if summary_parts else "No interactions detected"
+        summary_text = ""
+        if summary_parts:
+            summary_text = ", ".join(summary_parts)
+        elif counts["not_in_database"]:
+            summary_text = ("No interactions found in the DDInter subset (ATC A, B, H). "
+                    "This is NOT a safety guarantee; ask your pharmacist.")
+        else:
+            summary_text = "Fewer than two separate products to compare."
 
         return {
             "highest_graded": highest_graded,
