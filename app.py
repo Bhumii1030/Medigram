@@ -12,7 +12,7 @@ import streamlit as st
 
 from src.pipeline import RxPlatePipeline
 
-APP_NAME = "Rxp"
+APP_NAME = "RxLoop"
 ROOT = Path(__file__).resolve().parent
 TIME_RE = re.compile(r"^(?:[01]\d|2[0-3]):[0-5]\d$")
 DEFAULT_REGIMEN = "Ciplox 500 @ 08:00, 20:00\nThyronorm 50mcg @ 07:00"
@@ -22,7 +22,7 @@ DISCLAIMER = (
     "pharmacist. Demo only: do not enter real patient information."
 )
 
-_CSS = """
+RX_CSS = """
 <style>
 :root {
   --rx-bg: #F9F7F1;
@@ -530,7 +530,7 @@ def show_emissions(res: dict) -> None:
 
 # --------------------------------------------------------------------------- page
 st.set_page_config(page_title=APP_NAME, page_icon="🌿", layout="wide")
-st.markdown(LOVABLE_CSS, unsafe_allow_html=True)
+st.markdown(RX_CSS, unsafe_allow_html=True)
 
 st.markdown(
     """
