@@ -360,26 +360,38 @@ def confirm_ambiguous(pipe: RxPlatePipeline, meds: list[dict], box) -> list[dict
     return out
 
 
-def safe_lower_co2e_swaps(pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str, exclude_food: str) -> list[dict]:
-    """Find up to 3 foods that are SAFE at eat_time and estimate their per-serving CO2e."""
+def _serving_co2e(pipe: RxPlatePipeline, row) -> float | None:
+    """Main-ingredient estimate: serving grams x the factor of the food's `emission_key` (None if unmapped)."""
+    key = row.get("emission_key")
+    if key is None or pd.isna(key) or not str(key).strip():
+        return None
+    grams = float(row["serving_grams"]) if pd.notna(row.get("serving_grams")) else 150.0
+    return pipe.emissions.evaluate([(str(key).strip(), grams)])["total_kg_co2e"]
+
+
+def safe_swaps(pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str, exclude_food: str) -> tuple[list[dict], bool]:
+    """Up to 3 FOODS (never supplements) that are SAFE now. Returns (swaps, ranked_by_footprint).
+
+    Footprint is only claimed where data exists: if any safe food has an estimate, only those are
+    listed, lowest first (and only lower than the requested food when that one has an estimate too).
+    """
     df = foods_table()
-    swaps = []
+    requested = df[df["food_name"].str.lower() == exclude_food.lower()]
+    requested_co2 = _serving_co2e(pipe, requested.iloc[0]) if len(requested) else None
+    safe = []
     for _, row in df.iterrows():
-        fname = str(row["food_name"])
-        if fname.lower() == exclude_food.lower():
+        name = str(row["food_name"])
+        if name.lower() == exclude_food.lower() or str(row.get("item_type", "food")) == "supplement":
             continue
-        verdict = pipe.can_i_eat(meds, fname, eat_time, slot)
-        if verdict.get("verdict") == "SAFE":
+        if pipe.can_i_eat(meds, name, eat_time, slot).get("verdict") == "SAFE":
             grams = float(row["serving_grams"]) if pd.notna(row.get("serving_grams")) else 150.0
-            co2 = None
-            try:
-                em = pipe.emissions.evaluate([(fname, grams)])
-                co2 = em.get("total_kg_co2e")
-            except Exception:
-                co2 = None
-            swaps.append({"food": fname, "grams": int(grams), "co2e": co2})
-    swaps.sort(key=lambda x: (x["co2e"] is None, x["co2e"] if x["co2e"] is not None else 999.0))
-    return swaps[:3]
+            safe.append({"food": name, "grams": int(grams), "co2e": _serving_co2e(pipe, row)})
+    with_data = [x for x in safe if x["co2e"] is not None]
+    if requested_co2 is not None:
+        with_data = [x for x in with_data if x["co2e"] < requested_co2]
+    if with_data:
+        return sorted(with_data, key=lambda x: x["co2e"])[:3], True
+    return safe[:3], False
 
 
 # --------------------------------------------------------------------------- rendering
@@ -460,6 +472,11 @@ def show_review(review: dict, pipe: RxPlatePipeline | None = None) -> None:
                 "Safe Reuse / Disposal": info["reuse_and_disposal"],
             })
         st.dataframe(pd.DataFrame(pack_rows), hide_index=True, width="stretch")
+        leftover = guide_raw[guide_raw["pack_type"].str.startswith("Unused")]
+        if len(leftover):
+            u = leftover.iloc[0]
+            st.warning(f"**Leftover or expired tablets?** {u['reuse_and_disposal']} "
+                       f"([CDSCO guidance]({u['reference_url']}))")
         with st.expander("Decomposition impact, disposal rules & verification notes"):
             for ptype in dict.fromkeys(matched_types):
                 info = guide_df.loc[ptype]
@@ -494,13 +511,13 @@ def show_verdict(res: dict, pipe: RxPlatePipeline, meds: list[dict], eat_time: s
         if any(not c["rule_status"].startswith("verified") for c in res["conflicts"]):
             st.caption("⚠ At least one rule used here is still awaiting source verification.")
 
-        swaps = safe_lower_co2e_swaps(pipe, meds, eat_time, slot, res["food"])
-        if swaps:
-            lines = []
-            for s in swaps:
-                co2_txt = f" (~{s['co2e']:.3f} kg CO₂e / {s['grams']}g)" if s["co2e"] is not None else ""
-                lines.append(f"**{s['food']}**{co2_txt}")
-            st.info("🌱 **Safe & lower-footprint swaps right now:** " + " · ".join(lines))
+        swaps, ranked = safe_swaps(pipe, meds, eat_time, slot, res["food"])
+        if swaps and ranked:
+            lines = [f"**{x['food']}** (~{x['co2e']:.3f} kg CO₂e per {x['grams']} g)" for x in swaps]
+            st.info("🌱 **Safe options with the lowest estimated footprint right now** "
+                    "(main-ingredient estimate): " + " · ".join(lines))
+        elif swaps:
+            st.info("**Safe options right now:** " + " · ".join(f"**{x['food']}**" for x in swaps))
     elif v == "NEEDS_DOSE_TIMES":
         st.warning("Add dose times for: " + ", ".join(res["drugs"]) + ". Without them I can't say what is safe.")
     elif v == "UNKNOWN_FOOD":
