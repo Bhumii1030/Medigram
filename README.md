@@ -4,7 +4,6 @@
 
 RxLoop is an educational decision-support prototype for patients and caregivers in India. It resolves Indian brand-name medicines to their active ingredients, screens for drug–drug interactions, checks whether a food or supplement clashes with dose times, suggests safe alternatives, estimates the greenhouse-gas footprint of a meal, and explains how to dispose of medicine packaging.
 
-
 > **Medical disclaimer.** RxLoop is an educational prototype and **not medical advice**. The interaction data is a subset and the timing rules are curated by hand, so *no result does not mean safe*. Confirm medicines, food spacing and disposal with a doctor or pharmacist. Do not enter real patient information.
 
 ## 1. Why RxLoop?

@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import difflib
 from pathlib import Path
@@ -32,6 +32,15 @@ GENERIC_SYNONYMS: dict[str, str] = {
     "paracetamol": "paracetamol",
     "acetaminophen": "paracetamol",
 }
+
+
+# Interfering products that are not in the brand table. (pattern, ingredient group)
+SUPPLEMENT_PRODUCTS = [
+    (r"^(shelcal|calcium( tablet| carbonate| supplement)?)\b", "calcium"),
+    (r"^(digene|gelusil|antacid)\b", "antacid"),
+    (r"^(orofer[ -]xt|livogen|iron (tablet|supplement))\b(?!.*injection)", "iron"),
+    (r"^zinc( tablet| supplement)?\b", "zinc"),
+]
 
 
 def _split_pipes(val: object) -> list[str]:
@@ -156,6 +165,12 @@ class BrandResolver:
         # 1. Exact normalized brand name match
         if q in self._exact_map:
             return self._decide_candidates(query, self._exact_map[q], "exact")
+
+        for pattern, group in SUPPLEMENT_PRODUCTS:
+            if re.search(pattern, q):
+                return {"query": query, "status": "matched", "match_type": "supplement", "id": None,
+                        "brand": query, "pack_size_label": None,
+                        "components": [group], "generic_keys": [group]}
 
         # 2. Direct generic salt or synonym match (e.g., "ferrous sulfate", "thyroxine")
         canonical_salt = GENERIC_SYNONYMS.get(q) or (q if q in self._known_salts else None)

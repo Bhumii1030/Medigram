@@ -370,11 +370,7 @@ def _serving_co2e(pipe: RxPlatePipeline, row) -> float | None:
 
 
 def safe_swaps(pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str, exclude_food: str) -> tuple[list[dict], bool]:
-    """Up to 3 FOODS (never supplements) that are SAFE now. Returns (swaps, ranked_by_footprint).
-
-    Footprint is only claimed where data exists: if any safe food has an estimate, only those are
-    listed, lowest first (and only lower than the requested food when that one has an estimate too).
-    """
+    """Up to 3 FOODS (never supplements) that are SAFE now. Returns (swaps, ranked_by_footprint)."""
     df = foods_table()
     requested = df[df["food_name"].str.lower() == exclude_food.lower()]
     requested_co2 = _serving_co2e(pipe, requested.iloc[0]) if len(requested) else None
@@ -395,6 +391,32 @@ def safe_swaps(pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str
 
 
 # --------------------------------------------------------------------------- rendering
+CARD_SECTIONS = [("how", "How to take it"), ("tell", "Tell your doctor first if you have or take"),
+                 ("side", "Common side effects"), ("missed", "If you miss a dose")]
+
+
+def show_medicine_cards(review: dict) -> None:
+    """Safety information for medicines the user already takes. It never suggests a medicine."""
+    names = sorted({c for m in review["medications"] if m["status"] == "matched" for c in m["components"]})
+    if not names:
+        return
+    cards = pd.read_csv(ROOT / "data" / "medicine_cards.csv")
+    st.subheader("Safety information for your medicines")
+    st.caption("Summarised from MedlinePlus by the project team, not reviewed by a clinician, and not complete. "
+               "In an emergency in India, call 112.")
+    for name in names:
+        card = cards[cards["ingredient"] == name]
+        if card.empty:
+            st.caption(f"No safety card for {name} yet. Ask your pharmacist.")
+            continue
+        with st.expander(f"{name.title()}: warnings, side effects and how to take it"):
+            urgent = card[card["section"] == "urgent"]["text"]
+            st.error("**Get medical help / important warnings**\n\n" + "\n".join(f"- {t}" for t in urgent))
+            for key, title in CARD_SECTIONS:
+                st.markdown(f"**{title}**\n\n" + "\n".join(f"- {t}" for t in card[card["section"] == key]["text"]))
+            st.markdown(f"[Read the full page on MedlinePlus]({card['source_url'].iloc[0]})")
+
+
 def show_review(review: dict, pipe: RxPlatePipeline | None = None) -> None:
     st.markdown('<div class="rx-caption-upper">Recognised Regimen</div>', unsafe_allow_html=True)
     rows = []
@@ -414,6 +436,8 @@ def show_review(review: dict, pipe: RxPlatePipeline | None = None) -> None:
         st.warning(f"“{m['query']}” was not found, so it was NOT checked.{hint} Ask your pharmacist.")
     if review["needs_confirmation"]:
         st.warning("Some medicines need your choice in the sidebar before they can be checked.")
+
+    show_medicine_cards(review)
 
     ddi = review["ddi"]
     st.subheader("Medicine-to-medicine interactions")
@@ -436,6 +460,14 @@ def show_review(review: dict, pipe: RxPlatePipeline | None = None) -> None:
         } for x in ddi["interactions"]]), hide_index=True, width="stretch")
         if any(x["state"] == "not_in_database" for x in ddi["interactions"]):
             st.caption(ddi["interactions"][0]["note"] if ddi["interactions"][0]["note"] else "")
+
+    if review["spacing_clashes"]:
+        st.subheader("Timing between your medicines")
+        for x in review["spacing_clashes"]:
+            why = " ".join(sorted({k["guidance"] for k in x["conflicts"]}))
+            clear = f" The rules clear from {x['clear_from']}." if x["clear_from"] else ""
+            st.error(f"**{x['medicine']}** at {x['time']} is too close to another medicine. {why}{clear} "
+                     "Confirm any timing change with your pharmacist.")
 
     st.subheader("Meal-timing notes")
     if review["with_food_notes"]:
@@ -499,7 +531,10 @@ def show_review(review: dict, pipe: RxPlatePipeline | None = None) -> None:
 def show_verdict(res: dict, pipe: RxPlatePipeline, meds: list[dict], eat_time: str, slot: str) -> None:
     v = res["verdict"]
     if v == "SAFE":
-        st.success(f"✅ **SAFE**: {res['food']} at {res['eat_time']} does not clash with your dose times.")
+        st.success(f"✅ **SAFE**: {res['food']} at {res['eat_time']} no clash found with the rules on file for your dose times.")
+    elif v == "CANNOT_CHECK":
+        st.warning(f"⚠️ **CAN'T CHECK** {res['food']} at {res['eat_time']}. Do not treat this as safe. "
+                   + " ".join(res["unchecked"]) + " Ask your pharmacist.")
     elif v == "AVOID":
         wait = res.get("wait_until")
         tail = (f" Earliest safe time: **{wait}**." if wait
@@ -667,5 +702,5 @@ with st.expander("About, data and limits"):
         "- Brand names come from an open Indian medicine dataset; timing rules are hand-curated from "
         "drug labels, each with a source link and a verification status.\n"
         "- Emission factors: Our World in Data / Poore & Nemecek (2018).\n"
-        "- Built with AI assistance . See the README for licences and credits."
+        "- Built with AI assistance. See the README for licences and credits."
     )
