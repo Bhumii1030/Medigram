@@ -2,33 +2,56 @@
 
 **Clinical medication timing meets planetary health.**
 
-RxLoop is an educational decision-support prototype for patients and caregivers in India. It resolves Indian brand-name medicines to their active ingredients, screens for drug–drug interactions, checks whether a food or supplement clashes with dose times, suggests safe alternatives, estimates the greenhouse-gas footprint of a meal, and explains how to dispose of medicine packaging.
+Medigram is an educational medicine-and-food companion for patients and caregivers in India. It resolves Indian brand-name medicines to their active ingredients, screens for drug–drug interactions, checks whether a food or supplement clashes with dose times, suggests safe alternatives, estimates the greenhouse-gas footprint of a meal, and explains how to dispose of medicine packaging. All you need to do is enter your medicines and dose time.
 
-> **Medical disclaimer.** RxLoop is an educational prototype and **not medical advice**. The interaction data is a subset and the timing rules are curated by hand, so *no result does not mean safe*. Confirm medicines, food spacing and disposal with a doctor or pharmacist. Do not enter real patient information.
+> **Medical disclaimer.** Medigram is an educational prototype and **not medical advice**. The interaction data is a subset and the timing rules are curated by hand, so *no result does not mean safe*. Confirm medicines, food spacing and disposal with a doctor or pharmacist. Do not enter real patient information.
 
-## 1. Why RxLoop?
+- **Live demo:** https://medigram-hck.streamlit.app/
+- **Demo video:** 
+- **GenHacks track:** Healthcare & Environmental
+  
+## 1. Why Medigram?
 
-- **Absorption problems are easy to cause.** Drug labels tell patients to separate some medicines from dairy, calcium, iron, antacids or food (for example ciprofloxacin and levothyroxine), but prescriptions rarely say so.
-- **When a food is not allowed, people need an alternative right now,** and ideally one with a lower carbon footprint.
-- **Packaging advice is missing.** Blister strips, plastic bottles, glass droppers and expired medicines each need a different disposal route, and households rarely see that next to their prescription.
+- **Timing gaps are easy to miss.** Medicines such as ciprofloxacin and levothyroxine can interact with dairy, calcium, iron, antacids, or meals, yet prescriptions rarely spell out safe windows.
+- **Patients need alternatives, not just a "no."** When a food has to wait, people need the earliest clear time and realistic swaps.
+- **Disposal varies by format.** Blister strips, plastic bottles, glass bottles, and expired medicines need different handling at home.
 
 ## 2. Features
+Medigram uses a **single-scroll Streamlit layout** with a **Check My Medicines** trigger (replacing the earlier multi-tab and `Continue` button flow) backed by `RxPlatePipeline`:
 
-### Tab 1: Medicine check
-- **Brand to generic.** Resolves names such as *Ciplox 500* or *Thyronorm 50mcg* to active ingredients. If a name matches products with different ingredients (for example *Glycomet*), the app asks you to pick one and never guesses. Unknown names show suggestions and are not checked.
-- **Drug–drug interactions.** Checks ingredient pairs against a **subset** of DDInter 2.0 (ATC classes A, B and H). It skips pairs that are the intended ingredients of a single combination tablet, flags the same ingredient in two products, and reports ungraded interactions separately from graded ones.
-- **Meal-timing notes** from curated rules, each with a source link and a verification badge.
-- **Packaging and disposal.** Infers the pack type from the product's pack-size label (blister, plastic bottle or glass dropper) and shows material, decomposition risk and Indian disposal guidance, plus a warning about leftover or expired tablets.
+1. **Add medicines & live suggestions**
+   - Add medicines as cards with strength, 12h/24h clock format, and dose times (plus an optional raw `name @ HH:MM` editor).
+   - Live prefix- and substring-based brand suggestion dropdown under the medicine name field.
+   - Ambiguous names (such as *Glycomet*) ask you to choose rather than guessing; unrecognised names surface suggestions and are excluded from safety checks.
+2. **Medicine check**
+   - Recognises Indian brand and generic names, including common interfering products (*Shelcal*, *Digene*, *Gelusil*, *Orofer XT*, *Livogen*).
+   - Screens ingredient pairs against a DDInter 2.0 subset (ATC classes A, B, and H), flags duplicate ingredients, and separates ungraded pairs from graded ones.
+   - Highlights mineral/antacid spacing warnings (iron, calcium, antacids, zinc) and safety cards (ciprofloxacin, metformin, levothyroxine, iron) with source links, verification badges, and a 24-hour routine view.
+3. **Can I eat this now?**
+   - Evaluates directional before/after windows (including past midnight) and meal-vs-standalone exemptions.
+   - Returns `SAFE`, `AVOID` (with `wait_until` or skip guidance past 12 hours), `CAN'T CHECK`, or a prompt for missing dose times.
+   - After an `AVOID`, suggests up to three passing foods (excluding supplements), showing CO₂e only where emission data exists.
+4. **Meal carbon footprint**
+   - Parses `food, grams` lines for per-item and total kg CO₂e estimates; refuses silent resolution on ambiguous names and suppresses totals when system boundaries conflict.
+5. **Packaging, disposal & summary**
+   - Infers pack type from pack-size labels (blister strips, plastic bottles, glass droppers) with Indian disposal guidance and leftover/expired medicine warnings.
+   - Provides a downloadable/printable session summary for sharing with a clinician.
 
-### Tab 2: Can I eat this now?
-- **Directional windows.** Each rule has separate "hours before the dose" and "hours after the dose" limits, evaluated around the clock (including past midnight).
-- **Meal versus standalone.** Dairy and calcium-fortified juice are only flagged when eaten on their own, matching the ciprofloxacin label.
-- **Earliest safe time.** `wait_until` is the first time every active window has cleared, or the app advises skipping the item if that is more than 12 hours away.
-- **Safe alternatives.** After an AVOID, the app re-checks the foods in the catalog (supplements excluded) at that time and lists up to three SAFE options. A footprint is shown **only for foods mapped to an emission factor** (`emission_key` in `data/foods.csv`, a main-ingredient estimate). If none has data, the options are listed without any footprint claim.
-- **Refusal on incomplete input.** With no dose times, it says it cannot tell (`NEEDS_DOSE_TIMES`) instead of answering "safe".
+## Safety by design
 
-### Tab 3: Meal carbon footprint
-Enter `food, grams` lines. Each item is matched to a global-average emission factor (kg CO₂e per kg of raw commodity), and the app shows per-item and total emissions. Ambiguous names (for example "beef") are never picked silently, and mixed system boundaries suppress the total.
+- Never reports a food as safe when a medicine is unrecognised, unconfirmed, missing dose times, or lacks a rule on file.
+- Never recommends a medicine or dose.
+- Marks unverified rules explicitly in the UI and data.
+
+## How it works
+
+```text
+medicine names -> resolver -> ingredients -> DDInter subset check
+                                   |
+dose times + food -> rule engine (before/after windows, midnight wrap) -> verdict + wait_until
+meal in grams -> emission factors -> kg CO2e
+pack-size label -> packaging guide 
+``` 
 
 ## 3. Clinical honesty and verification
 
@@ -43,55 +66,66 @@ Facts from drug labels are kept apart from unverified advice in both the data an
 
 Verification here means a student checked each rule against its cited page. It is **not** clinical validation.
 
-**Packaging guide (`data/packaging_guide.csv`).** Expired medicines are "domestic hazardous waste" under the Solid Waste Management Rules 2016. CDSCO's guidance includes a flush list of 17 drugs (mostly opioids and sedatives), none of which are in RxLoop's rules. A `verification` column records what was confirmed, for example that EcoVeda runs a blister recycling programme, and what was not (some recyclers and local collection points).
+**Packaging guide (`data/packaging_guide.csv`).** Expired medicines are "domestic hazardous waste" under the Solid Waste Management Rules 2016. CDSCO's guidance includes a flush list of 17 drugs (mostly opioids and sedatives), none of which are in Medigram's rules. A `verification` column records what was confirmed, for example that EcoVeda runs a blister recycling programme, and what was not (some recyclers and local collection points).
 
 ## 4. Known limitations
 
-- **Interactions:** only ATC classes A, B and H are included, so many real interactions (for example ciprofloxacin with NSAIDs or theophylline) are not covered.
-- **Rules:** only four active ingredients have timing rules. Others show "no rules on file".
-- **Foods:** a hand-tagged catalog of about 40 items. CO₂e estimates exist only for foods linked to an emission factor.
-- **Emissions:** global averages per kg of raw commodity, not recipes and not India-specific. Use them to compare foods, not as exact figures.
+- **Interactions:** Limited to DDInter ATC classes A, B, and H and ingredients present in the brand lookup table.
+- **Rules:** Covers four active ingredients; other medicines show no timing rules on file.
+- **Foods and Emission data:** ~40 hand-tagged foods/supplements; emission factors are global raw-commodity averages (Poore & Nemecek, 2018), not Indian recipes or local PIN-code take-back directories.
 - **Brands:** the open brand dataset's original source is unclear and it may contain errors.
 - **No clinical validation,** and no real patient data is stored or collected.
 
 ## 5. Repository layout
 
 ```
-app.py                  Streamlit front end (3 tabs)
-requirements.txt
-src/
-  pipeline.py           RxPlatePipeline: resolver + DDI + rules + emissions
-  resolver.py           brand and generic resolution
-  ddi_engine.py         interaction screening
-  rules.py              RuleEngine: directional windows, meal exemptions, wait_until
-  emissions.py          gram-based CO2e calculation
-data/
-  rules.csv             timing rules with sources and verification status
-  foods.csv             foods and supplements with clinical tags
-  packaging_guide.csv   packaging and disposal guidance with verification notes
-data_clean/             brand_aliases.csv, ddi_pairs.csv, emission_factors.csv
-notebooks/data_01.ipynb data cleaning and export
-tests/                  pipeline, rules, foods, swaps and Streamlit AppTest tests
+medigram/
+├── app.py                  # Single-scroll Streamlit UI, medicine cards, live brand dropdown, Check My Medicines flow
+├── requirements.txt        # Runtime dependencies (Streamlit Community Cloud)
+├── requirements-dev.txt    # Dev/test dependencies (pytest, etc.)
+├── README.md               # Project overview, safety disclosures, setup, credits
+├── assets/                 # Visual assets (e.g., p1.png)
+├── src/
+│   ├── pipeline.py         # RxPlatePipeline orchestrating resolution, DDI, timing rules, and emissions
+│   ├── resolver.py         # Indian brand/generic resolution and ambiguity handling
+│   ├── ddi_engine.py       # Ingredient-pair interaction screening (DDInter subset)
+│   ├── rules.py            # RuleEngine for directional windows, midnight wrap, and wait_until
+│   └── emissions.py        # Gram-based CO2e calculation and boundary checks
+├── data/
+│   ├── rules.csv           # Timing rules with source links and verification flags
+│   ├── foods.csv           # Food and supplement catalog with clinical tags
+│   ├── medicine_cards.csv  # Safety cards for key active ingredients
+│   └── packaging_guide.csv # Pack-type inference and Indian disposal guidance
+├── data_clean/
+│   ├── brand_aliases.csv   # Normalized brand aliases, compositions, and pack sizes
+│   ├── ddi_pairs.csv       # Adapted DDInter 2.0 subset (ATC classes A, B, H)
+│   └── emission_factors.csv# Raw-commodity emission factors (kg CO2e/kg)
+├── notebooks/              # Data cleaning and export notebooks
+└── tests/
+    ├── test_app.py         # Streamlit AppTest interface & single-scroll tests
+    └── ...                 # Rule, pipeline, food catalog, swap, and safety tests
 ```
 
 ## 6. Data sources, credits and licences
 
 | Resource | Use | Licence / terms |
 |---|---|---|
-| [DDInter 2.0](https://ddinter2.scbdd.com/) (Release 2024-05-14) — subset covering ATC classes A, B, and H (`data_clean/ddi_pairs.csv`) | © Computational Biology & Drug Design Group (All Rights Reserved); attributed for non-commercial educational & hackathon prototype use |
-| Open Indian medicine dataset (`junioralive/Indian-Medicine-Dataset`) | Brand names, compositions and pack sizes in `data_clean/brand_aliases.csv` | MIT (repository licence); origin of the underlying rows not stated |
-| [FDA DailyMed](https://dailymed.nlm.nih.gov/) and [MedlinePlus](https://medlineplus.gov/) | Source links and paraphrased facts for timing rules | Linked and paraphrased, not copied. Copyright stays with each publisher (check the page footer) |
-| [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), Poore & Nemecek (2018), *Science* | `data_clean/emission_factors.csv` | CC BY 4.0 |
-| [CDSCO disposal guidance](https://cdsco.gov.in/), Solid Waste Management Rules 2016, [EcoVeda case study](https://ic-ce.com/case-study-ecoveda-indias-first-dedicated-medical-blister-recycling-program/) | Packaging and disposal guidance | Public regulatory documents; case study cited |
-| AI assistance | 
+| [DDInter 2.0](https://ddinter2.scbdd.com/) (Release 2024-05-14) — subset covering ATC classes A, B, and H (`data_clean/ddi_pairs.csv`) | Drug–drug interaction screening (ATC A, B, H subset) | © Computational Biology & Drug Design Group (All Rights Reserved); attributed for non-commercial educational and hackathon prototype use |
+| Open Indian medicine dataset (`junioralive/Indian-Medicine-Dataset`) | Brand names, compositions, and pack sizes in `data_clean/brand_aliases.csv` | MIT (repository licence); origin of the underlying rows not stated |
+| [FDA DailyMed](https://dailymed.nlm.nih.gov/) and [MedlinePlus](https://medlineplus.gov/) | Source links, timing rules, and paraphrased safety cards | Linked and paraphrased, not copied; copyright remains with each publisher |
+| [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), Poore & Nemecek (2018), *Science* | Raw-commodity emission factors in `data_clean/emission_factors.csv` | CC BY 4.0 |
+| [CDSCO disposal guidance](https://cdsco.gov.in/), Solid Waste Management Rules 2016, [EcoVeda case study](https://ic-ce.com/case-study-ecoveda-indias-first-dedicated-medical-blister-recycling-program/) | Packaging and disposal guidance (`data/packaging_guide.csv`) | Public regulatory documents; case study cited |
+| AI assistance | Code, review, design assistance, and cross-checking |  |
+| `assets/p1.png` | Doctor illustration | [Add tool or artist credit] |
 
 ## 7. Run locally
 
 Python 3.11 or newer.
 
+
+git clone [https://github.com/Bhumii1030/Medigram.git](https://github.com/Bhumii1030/Medigram.git)
 ```bash
-git clone https://github.com/Bhumii1030/RX_Loop.git
-cd RX_Loop
+cd Medigram
 python -m venv .venv
 # Windows PowerShell:  .\.venv\Scripts\Activate.ps1
 # macOS / Linux:       source .venv/bin/activate
@@ -102,6 +136,7 @@ python -m streamlit run app.py
 ## 8. Tests
 
 ```bash
+pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
@@ -109,7 +144,8 @@ The suite covers the backend (brand resolution, interactions, rule windows inclu
 
 ## 9. Future scope
 
-- Camera scan of blister strips and bottles to read brand, ingredients, expiry and packaging type.
-- Meal-photo portion and CO₂e estimation.
+- Camera scan of blister strips and bottles to read brand, ingredients, expiry and packaging type and Meal-photo portion and CO₂e estimation.
+- Clinical/pharmacist sign-off(name and date) on every rule.
 - Take-back and plastic-waste-processor lookup by PIN code.
+- automated dose and meal scheduling.
 - Full DDInter coverage and an automatic day planner that schedules doses and meals together.
