@@ -224,10 +224,10 @@ class RuleEngine:
                                 "matched_tags": sorted(rule["trigger_tags"] & eff_tags),
                                 "min_before_dose_hours": req_before,
                                 "min_after_dose_hours": req_after,
-                                "safe_before": _format_hhmm(dose_min - int(req_before * 60))
+                                "safe_before": _format_hhmm(dose_min - round(req_before * 60))
                                 if req_before > 0
                                 else None,
-                                "safe_after": _format_hhmm(dose_min + int(req_after * 60))
+                                "safe_after": _format_hhmm(dose_min + round(req_after * 60))
                                 if req_after > 0
                                 else None,
                                 "guidance": rule["guidance"],
@@ -237,17 +237,23 @@ class RuleEngine:
                         )
 
         wait_until = None
-        if conflicts:                      # earliest time that clears every window (None if > 12 h away)
+        if conflicts:  # earliest time that clears every window (None if > 12 h away)
             t = eat_min
+            total_shift = 0
             for _ in range(10):
-                ends = _window_ends(t, windows)
+                ends = _window_ends(t % 1440, windows)
                 if not ends:
                     break
-                t = max(ends)
+                next_t = max(ends)
+                step = (next_t - (t % 1440)) % 1440
+                if step == 0:
+                    step = 1
+                total_shift += step
+                t = eat_min + total_shift
             else:
-                t = None
-            if t is not None and t - eat_min <= 12 * 60:
-                wait_until = _format_hhmm(t)
+                total_shift = None
+            if total_shift is not None and total_shift <= 12 * 60:
+                wait_until = _format_hhmm(eat_min + total_shift)
 
         return {
             "verdict": "AVOID" if conflicts else "SAFE",
