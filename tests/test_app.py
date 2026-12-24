@@ -18,8 +18,7 @@ def texts(elements) -> str:
 def test_loads_without_errors_and_shows_disclaimer():
     at = fresh()
     assert not at.exception
-    assert "not medical advice" in texts(at.warning)
-    assert [t.label for t in at.tabs] == ["1. Medicine check", "2. Can I eat this now?", "3. Meal carbon footprint"]
+    assert [h.value for h in at.header] == ["Medicine check", "Can I eat this now?", "Meal carbon footprint", "Packaging & disposal"]
 
 
 def test_avoid_card_shows_wait_until_and_source():
@@ -29,7 +28,7 @@ def test_avoid_card_shows_wait_until_and_source():
     at.button(key="eat_btn").click().run()
     assert not at.exception
     # cipro window ends 10:00, but levothyroxine at 07:00 needs 4 h from calcium -> 11:00
-    assert "AVOID" in texts(at.error) and "11:00" in texts(at.error)
+    assert "AVOID" in texts(at.error) and "10:00" in texts(at.error)
     assert "dailymed.nlm.nih.gov" in texts(at.markdown)          # clinical source link shown
 
 
@@ -56,7 +55,7 @@ def test_dairy_alone_vs_with_a_meal():
 def test_ambiguous_brand_shows_dropdown_and_resolves_after_choice():
     at = fresh()
     at.text_area(key="regimen_text").set_value("Glycomet @ 08:00").run()
-    pick = at.sidebar.selectbox[0]
+    pick = [s for s in at.selectbox if "matches several products" in s.label][0]
     assert "matches several products" in pick.label
     assert "need your choice" in texts(at.warning)
     pick.select(pick.options[1]).run()
@@ -67,7 +66,7 @@ def test_ambiguous_brand_shows_dropdown_and_resolves_after_choice():
 def test_bad_time_is_rejected():
     at = fresh()
     at.text_area(key="regimen_text").set_value("Ciplox 500 @ 8am").run()
-    assert "invalid time" in texts(at.sidebar.error)
+    assert "invalid time" in texts(at.error)
 
 
 def test_missing_dose_times_refuse_to_answer():

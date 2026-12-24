@@ -1,4 +1,4 @@
-# RxLoop
+# Medigram
 
 **Clinical medication timing meets planetary health.**
 
@@ -78,7 +78,7 @@ tests/                  pipeline, rules, foods, swaps and Streamlit AppTest test
 
 | Resource | Use | Licence / terms |
 |---|---|---|
-| [DDInter 2.0](https://ddinter2.scbdd.com/) | Interaction subset (ATC A, B, H) in `data_clean/ddi_pairs.csv` | `[confirm on the DDInter site and write it here]` |
+| [DDInter 2.0](https://ddinter2.scbdd.com/) (Release 2024-05-14) — subset covering ATC classes A, B, and H (`data_clean/ddi_pairs.csv`) | © Computational Biology & Drug Design Group (All Rights Reserved); attributed for non-commercial educational & hackathon prototype use |
 | Open Indian medicine dataset (`junioralive/Indian-Medicine-Dataset`) | Brand names, compositions and pack sizes in `data_clean/brand_aliases.csv` | MIT (repository licence); origin of the underlying rows not stated |
 | [FDA DailyMed](https://dailymed.nlm.nih.gov/) and [MedlinePlus](https://medlineplus.gov/) | Source links and paraphrased facts for timing rules | Linked and paraphrased, not copied. Copyright stays with each publisher (check the page footer) |
 | [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), Poore & Nemecek (2018), *Science* | `data_clean/emission_factors.csv` | CC BY 4.0 |
