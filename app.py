@@ -1936,7 +1936,7 @@ def show_packaging_and_summary(review: dict, pipe: RxPlatePipeline) -> None:
 
         if st.button("Print Summary for Doctor / Pharmacist", use_container_width=True):
 
-            st.iframe(f"<script>// {time.time_ns()}\nwindow.parent.print();</script>", height=0)
+            st.iframe(f"<script>// {time.time_ns()}\nwindow.parent.print();</script>", height=1)
 
 
 
