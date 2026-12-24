@@ -1075,7 +1075,7 @@ def show_emissions(res: dict) -> None:
 st.set_page_config(page_title=APP_NAME, page_icon="🌿", layout="wide", initial_sidebar_state="collapsed")
 st.markdown(build_css(), unsafe_allow_html=True)
 ensure_card_state()
-
+st.warning("Educational prototype, **not medical advice**. Confirm with your doctor or pharmacist. Do not enter real patient information.")
 uri = _hero_image_data_uri()
 hero_media = (
     f'<div class="mg-hero-media"><img src="{uri}" class="mg-hero-img" alt="Medigram healthcare companion" /></div>'

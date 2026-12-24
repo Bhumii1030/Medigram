@@ -18,6 +18,7 @@ def texts(elements) -> str:
 def test_loads_without_errors_and_shows_disclaimer():
     at = fresh()
     assert not at.exception
+    assert "not medical advice" in texts(at.warning)
     assert [h.value for h in at.header] == ["Medicine check", "Can I eat this now?", "Meal carbon footprint", "Packaging & disposal"]
 
 
