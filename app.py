@@ -2169,7 +2169,7 @@ hero_media = (
 )
 
 st.markdown(
-    f"""<div class="mg-hero"><div class="mg-hero-copy"><div class="mg-eyebrow">Hi! Namaste ?? ? Personal Medicine &amp; Food Safety Assistant</div><h1>Welcome to Medigram</h1><p>We hope you're doing well today! Let's make sure your medicines, meals, and daily routine are working together safely?while caring for your environmental footprint.</p><div class="mg-hero-pills"><span class="mg-mini-pill">?? Medicine Safety</span><span class="mg-mini-pill">?? Food Compatibility</span><span class="mg-mini-pill">?? Meal Footprint</span><span class="mg-mini-pill">?? Responsible Disposal</span></div></div>{hero_media}</div>""",
+    f"""<div class="mg-hero"><div class="mg-hero-copy"><div class="mg-eyebrow">Hi! Namaste \U0001f64f \u00b7 Personal Medicine &amp; Food Safety Assistant</div><h1>Welcome to Medigram</h1><p>We hope you're doing well today! Let's make sure your medicines, meals, and daily routine are working together safely\u2014while caring for your environmental footprint.</p><div class="mg-hero-pills"><span class="mg-mini-pill">\U0001f48a Medicine Safety</span><span class="mg-mini-pill">\U0001f957 Food Compatibility</span><span class="mg-mini-pill">\U0001f331 Meal Footprint</span><span class="mg-mini-pill">\u267b\ufe0f Responsible Disposal</span></div></div>{hero_media}</div>""",
     unsafe_allow_html=True,
 )
 
