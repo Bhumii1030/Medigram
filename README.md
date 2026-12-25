@@ -7,7 +7,7 @@ Medigram is an educational medicine-and-food companion for patients and caregive
 > **Medical disclaimer.** Medigram is an educational prototype and **not medical advice**. The interaction data is a subset and the timing rules are curated by hand, so *no result does not mean safe*. Confirm medicines, food spacing and disposal with a doctor or pharmacist. Do not enter real patient information.
 
 - **Live demo:** https://medigram-hck.streamlit.app/
-- **Demo video:** 
+- **Demo video:** https://youtu.be/--5LPKbHq28?si=zzTTTuk21V2uGEvv
 - **GenHacks track:** Healthcare & Environmental
   
 ## 1. Why Medigram?
