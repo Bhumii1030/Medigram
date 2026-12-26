@@ -116,7 +116,7 @@ medigram/
 | [Our World in Data](https://ourworldindata.org/environmental-impacts-of-food), Poore & Nemecek (2018), *Science* | Raw-commodity emission factors in `data_clean/emission_factors.csv` | CC BY 4.0 |
 | [CDSCO disposal guidance](https://cdsco.gov.in/), Solid Waste Management Rules 2016, [EcoVeda case study](https://ic-ce.com/case-study-ecoveda-indias-first-dedicated-medical-blister-recycling-program/) | Packaging and disposal guidance (`data/packaging_guide.csv`) | Public regulatory documents; case study cited |
 | AI assistance | Code, review, design assistance, and cross-checking |  |
-| `assets/p1.png` | Doctor illustration | [Add tool or artist credit] |
+| `assets/p1.png` | Doctor illustration | lovable  |
 
 ## 7. Run locally
 
